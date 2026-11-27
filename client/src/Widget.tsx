@@ -1,10 +1,11 @@
-// The widget: a glanceable live gold price — INR per 10 g (24K) as the focal
-// number, with the day change and the USD per-ounce reference beneath it.
-// Reads through the same getGoldData action as the app.
+// The widget: a glanceable live gold price — INR per 10 g (24K) on the India
+// basis (spot + 15% import duty, the rate MCX and jewellers quote) as the
+// focal number, with the day change and the USD per-ounce reference beneath
+// it. Reads through the same getGoldData action as the app.
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import { fmtMoney, fmtTime, priceFor } from "./lib";
+import { INDIA_PRICE_FACTOR, fmtMoney, fmtTime, priceFor } from "./lib";
 import { widgetId, widgetSize } from "./spaceTarget";
 
 export function Widget() {
@@ -18,7 +19,9 @@ export function Widget() {
   const spot = data?.spotUsd ?? null;
   const inrRate = data?.rates["INR"] ?? null;
   const per10g =
-    spot != null && inrRate != null ? priceFor(spot, inrRate, 10, 1) : null;
+    spot != null && inrRate != null
+      ? priceFor(spot, inrRate * INDIA_PRICE_FACTOR, 10, 1)
+      : null;
   const pct = data?.changePercent ?? null;
   const up = (pct ?? 0) >= 0;
   const large = widgetSize === "large";
@@ -57,7 +60,7 @@ export function Widget() {
             {fmtMoney(per10g, "INR", 0)}
           </p>
           <p className="mt-1 text-xs" style={{ color: "var(--dim)" }}>
-            per 10 g · 24K · INR
+            per 10 g · 24K · India price incl. duty
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
             {pct != null && (

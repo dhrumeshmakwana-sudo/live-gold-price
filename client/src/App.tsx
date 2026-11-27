@@ -11,6 +11,9 @@ YAxis,
 } from "recharts";
 import { api } from "./api";
 import {
+INDIA_GST,
+INDIA_IMPORT_DUTY,
+INDIA_PRICE_FACTOR,
 KARATS,
 POPULAR_CURRENCIES,
 TROY_OZ_GRAMS,
@@ -36,6 +39,7 @@ export function App() {
   const queryClient = useQueryClient();
   const forceRef = useRef(false);
   const [currency, setCurrency] = useState("INR");
+  const [indiaPrice, setIndiaPrice] = useState(true);
   const [unitId, setUnitId] = useState("g10");
   const [karatId, setKaratId] = useState(24);
   const [weight, setWeight] = useState("10");
@@ -54,7 +58,14 @@ export function App() {
 
   const data = query.data;
   const spot = data?.spotUsd ?? null;
-  const rate = data?.rates[currency] ?? null;
+  const fxRate = data?.rates[currency] ?? null;
+  // India's domestic gold price carries the 15% import duty on top of the
+  // converted spot price — that is the rate MCX and jewellers quote. When INR
+  // is selected and the India basis is on, every figure below is computed from
+  // this duty-inclusive rate; the raw FX rate stays available as "World spot".
+  const indiaBasis = currency === "INR" && indiaPrice;
+  const rate =
+    fxRate == null ? null : fxRate * (indiaBasis ? INDIA_PRICE_FACTOR : 1);
   const unit = unitById(unitId);
   const karat = karatById(karatId);
   const calcKarat = karatById(calcKaratId);
@@ -179,6 +190,50 @@ export function App() {
         </div>
       </div>
 
+      {/* Price basis — India (duty-inclusive) vs world spot, INR only */}
+      {currency === "INR" && (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div
+            className="flex overflow-hidden rounded-lg border"
+            style={{ borderColor: "var(--border)" }}
+            role="group"
+            aria-label="Price basis"
+          >
+            <button
+              type="button"
+              onClick={() => setIndiaPrice(true)}
+              aria-pressed={indiaPrice}
+              className="px-3 py-2 text-sm font-semibold"
+              style={
+                indiaPrice
+                  ? { background: "var(--accent)", color: "#fff" }
+                  : { background: "var(--surface)", color: "var(--text)" }
+              }
+            >
+              India price
+            </button>
+            <button
+              type="button"
+              onClick={() => setIndiaPrice(false)}
+              aria-pressed={!indiaPrice}
+              className="px-3 py-2 text-sm font-semibold"
+              style={
+                !indiaPrice
+                  ? { background: "var(--accent)", color: "#fff" }
+                  : { background: "var(--surface)", color: "var(--text)" }
+              }
+            >
+              World spot
+            </button>
+          </div>
+          <span className="text-xs" style={{ color: "var(--dim)" }}>
+            {indiaPrice
+              ? `Includes India's ${Math.round(INDIA_IMPORT_DUTY * 100)}% import duty — the rate MCX and jewellers quote`
+              : "International spot price, before India's import duty"}
+          </span>
+        </div>
+      )}
+
       {/* Unit chips */}
       <div
         className="mt-3 flex flex-wrap gap-2"
@@ -236,6 +291,8 @@ export function App() {
           <>
             <p className="text-sm" style={{ color: "var(--dim)" }}>
               Gold · {karat.label} · per {unit.label.toLowerCase()}
+              {currency === "INR" &&
+                (indiaBasis ? " · India price, duty included" : " · world spot")}
             </p>
             <p className="font-display tnum mt-1 text-[13vw] font-bold leading-none sm:text-7xl">
               {fmtMoney(heroPrice, currency, heroPrice >= 1000 ? 2 : 3)}
@@ -398,7 +455,9 @@ export function App() {
             </ResponsiveContainer>
           </div>
           <p className="mt-1 text-xs" style={{ color: "var(--dim)" }}>
-            Daily closing prices, converted at today's exchange rate.
+            {indiaBasis
+              ? "Daily closing prices on the India basis: spot plus today's 15% import duty, converted at today's exchange rate."
+              : "Daily closing prices, converted at today's exchange rate."}
           </p>
         </section>
       )}
@@ -456,7 +515,9 @@ export function App() {
             </label>
             <div className="pb-1">
               <p className="text-xs font-medium" style={{ color: "var(--dim)" }}>
-                Melt value at the live spot price
+                {indiaBasis
+                  ? "Value at the India market rate"
+                  : "Melt value at the live spot price"}
               </p>
               <p className="font-display tnum text-3xl font-bold">
                 {calcValue != null
@@ -466,8 +527,9 @@ export function App() {
             </div>
           </div>
           <p className="mt-3 text-xs" style={{ color: "var(--dim)" }}>
-            Melt value only — jewellers add making charges and taxes, and buy back
-            below spot.
+            {indiaBasis
+              ? "Value at the India market rate. Jewellers add making charges and GST, and buy back below the market rate."
+              : "Melt value only — jewellers add making charges and taxes, and buy back below spot."}
           </p>
         </section>
       )}
@@ -508,8 +570,17 @@ export function App() {
           while this page is open.
         </p>
         <p className="mt-2">
-          This is the international spot (melt) price. Local jeweller and MCX prices
-          differ — they include import duty, GST and making charges.
+          {currency === "INR" ? (
+            <>
+              The India price is the live spot price converted to rupees plus India's{" "}
+              {Math.round(INDIA_IMPORT_DUTY * 100)}% import duty (in force since 13 May
+              2026) — the basis for MCX and jeweller rates.{" "}
+              {Math.round(INDIA_GST * 100)}% GST and making charges are added when you
+              buy. Switch to World spot to see the price before duty.
+            </>
+          ) : (
+            "This is the international spot (melt) price. Local jeweller prices differ — they include import duty, GST and making charges."
+          )}
         </p>
       </footer>
     </div>

@@ -56,6 +56,18 @@ export const POPULAR_CURRENCIES = [
   "CNY",
 ];
 
+/**
+ * India's gold tax stack. The effective import duty is 15% since 13 May 2026
+ * (10% basic customs duty + 5% AIDC, raised from 6%), and it is built into
+ * every domestic rate quoted in India (MCX, jewellers, rate boards). GST of
+ * 3% is charged on top at purchase and is not part of the quoted rate.
+ */
+export const INDIA_IMPORT_DUTY = 0.15;
+export const INDIA_GST = 0.03;
+
+/** Multiplier turning the international spot price into the Indian domestic price. */
+export const INDIA_PRICE_FACTOR = 1 + INDIA_IMPORT_DUTY;
+
 /** Price in `currency` for `grams` of gold at `purity`, from the USD spot per troy oz. */
 export function priceFor(
   spotUsdPerOz: number,

@@ -6,6 +6,7 @@ A simple web app that shows the real, live gold price — no login, no password,
 
 - Live gold spot price, refreshed automatically every minute
 - Convert into 160+ currencies (INR by default)
+- INR defaults to the India price — live spot + 15% import duty, the rate MCX and jewellers quote — with a World spot toggle for the duty-free international price
 - Purity options: 24K, 22K, 21K, 18K, 14K
 - Price per troy ounce, 10 gram, gram, tola and kilo
 - Today's change, day high/low and 52-week range
