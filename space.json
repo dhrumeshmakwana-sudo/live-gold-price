@@ -1,0 +1,16 @@
+{
+  "entry": "client/dist/index.html",
+  "managedCronJobs": [],
+  "name": "Live Gold Price",
+  "platformVersion": 31,
+  "runtime": "typescript",
+  "slug": "live-gold-price",
+  "targets": [
+    "mobile",
+    "desktop",
+    "widget"
+  ],
+  "widgets": [
+    { "id": "today", "name": "Gold today", "refreshMinutes": 15 }
+  ]
+}
